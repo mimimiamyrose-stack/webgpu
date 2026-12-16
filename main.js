@@ -4,28 +4,49 @@ import { Car } from './car.js';
 const hud = document.querySelector('#hud');
 const message = document.querySelector('#message');
 
-function showError(error) {
+function fatal(error) {
   console.error(error);
-  hud.textContent = `ERRO AO INICIAR\n${error?.stack || error}`;
-  hud.style.background = 'rgba(145, 20, 25, .92)';
-}
-
-let renderer;
-try {
-  renderer = new THREE.WebGPURenderer({ antialias: true });
-  await renderer.init();
-} catch (error) {
-  showError(new Error(`Não foi possível inicializar o renderer. Verifique suporte WebGPU e conexão com o CDN.\n${error?.message || error}`));
+  hud.textContent = `WEBGPU NÃO INICIALIZOU\n${error?.stack || error}`;
+  hud.style.background = 'rgba(145, 20, 25, .94)';
   throw error;
 }
+
+// Este projeto exige WebGPU: não aceita fallback silencioso para WebGL2.
+if (!('gpu' in navigator) || !navigator.gpu) {
+  fatal(new Error('Este navegador/Electron não expõe navigator.gpu. Abra por HTTPS ou localhost e use uma versão compatível com WebGPU.'));
+}
+
+const adapter = await navigator.gpu.requestAdapter();
+if (!adapter) {
+  fatal(new Error('O navegador não encontrou um adaptador WebGPU. Verifique GPU, driver e aceleração de hardware.'));
+}
+
+const renderer = new THREE.WebGPURenderer({
+  antialias: true,
+  forceWebGL: false
+});
+
+try {
+  await renderer.init();
+} catch (error) {
+  fatal(new Error(`Falha durante renderer.init(): ${error?.message || error}`));
+}
+
+// Verifica o backend quando a versão do Three.js expõe a identificação.
+const backendFlag = renderer.backend?.isWebGPUBackend;
+const backendClass = renderer.backend?.constructor?.name || 'Backend desconhecido';
+if (backendFlag === false || /WebGL/i.test(backendClass)) {
+  fatal(new Error(`O Three.js selecionou ${backendClass}, não WebGPU. Este projeto está configurado para exigir WebGPU.`));
+}
+const backendName = backendFlag === true || /WebGPU/i.test(backendClass)
+  ? 'WebGPU confirmado'
+  : `WebGPU adapter detectado; backend: ${backendClass}`;
 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-const backendName = renderer.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL2 / fallback';
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xe9edf2);
 scene.fog = new THREE.Fog(0xe9edf2, 65, 150);
@@ -45,29 +66,29 @@ const grid = new THREE.GridHelper(100, 20, 0xb7c0ca, 0xdce1e7);
 grid.position.y = 0.012;
 scene.add(grid);
 
-const boundaryMaterial = new THREE.LineBasicMaterial({ color: 0x8c98a5 });
 const boundaryPoints = [
   new THREE.Vector3(-50, 0.025, -50), new THREE.Vector3(50, 0.025, -50),
   new THREE.Vector3(50, 0.025, 50), new THREE.Vector3(-50, 0.025, 50)
 ];
-const boundary = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(boundaryPoints), boundaryMaterial);
-scene.add(boundary);
+scene.add(new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints(boundaryPoints),
+  new THREE.LineBasicMaterial({ color: 0x8c98a5 })
+));
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x9da8b4, 1.8));
 const sun = new THREE.DirectionalLight(0xffffff, 2.4);
 sun.position.set(-25, 45, 20);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1536, 1536);
-sun.shadow.camera.left = -55;
-sun.shadow.camera.right = 55;
-sun.shadow.camera.top = 55;
-sun.shadow.camera.bottom = -55;
-sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 110;
+Object.assign(sun.shadow.camera, {
+  left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 110
+});
 scene.add(sun);
 
-const playerMaterial = new THREE.MeshStandardMaterial({ color: 0x2869d8, roughness: 0.68 });
-const player = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.05, 5, 10), playerMaterial);
+const player = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.38, 1.05, 5, 10),
+  new THREE.MeshStandardMaterial({ color: 0x2869d8, roughness: 0.68 })
+);
 player.castShadow = true;
 player.position.set(-5, 0.92, -8);
 scene.add(player);
@@ -199,7 +220,7 @@ function animate() {
 
   const speed = Math.abs(car.forwardSpeed * 3.6).toFixed(0);
   hud.textContent =
-    `MEGASTRUCTURE — BASE 0.1\nMotor: ${backendName}\nÁrea: 100 × 100 metros\n` +
+    `MEGASTRUCTURE — BASE WEBGPU\nMotor: ${backendName}\nÁrea: 100 × 100 metros\n` +
     (driving
       ? `Modo: dirigindo\nVelocidade: ${speed} km/h\nW/S acelerar/frear · A/D direção\nEspaço freio de mão · V câmera · F sair`
       : 'Modo: a pé\nWASD mover · Espaço pular\nShift correr · F entrar no carro');

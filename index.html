@@ -1,3 +1,13 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CITYORG — Cidade</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc8d5;font:13px system-ui,Segoe UI,sans-serif}canvas{display:block;width:100%;height:100%}#hud{position:fixed;top:14px;left:14px;z-index:2;color:#f4f5f3;background:#182329dc;border:1px solid #ffffff30;border-radius:9px;padding:10px 13px;line-height:1.55;white-space:pre;pointer-events:none;box-shadow:0 4px 18px #0003}#mira{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #182329;pointer-events:none}
-</style><script type="importmap">{"imports":{"three":"./lib/three.webgpu.min.js"}}</script></head><body><div id="hud">Carregando CITYORG…</div><div id="mira"></div><script type="module" src="./main.js?v=cityorg2"></script></body></html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MEGASTRUCTURE - Cidade</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#aecbe0;font:13px ui-monospace,Consolas,monospace}canvas{touch-action:none;display:block;width:100vw;height:100vh;image-rendering:pixelated}
+#hud{position:fixed;top:10px;left:10px;color:#fff;background:#0a1420cc;border:2px solid #3a5a7a;padding:8px 12px;white-space:pre;pointer-events:none}
+#mira{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:#fff;box-shadow:0 0 0 1px #000}
+#load{position:fixed;inset:0;z-index:9;background:#0a1420;color:#dfeaff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
+#load h1{margin:0;font:700 26px ui-monospace,Consolas,monospace;letter-spacing:.35em}
+#load .bar{width:min(420px,78vw);height:10px;border:2px solid #3a5a7a;padding:2px}
+#load .bar i{display:block;height:100%;width:0;background:#7fc4ff}
+#lt{opacity:.8}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.webgpu.min.js"}}</script></head>
+<body><div id="load"><h1>MEGASTRUCTURE</h1><div class="bar"><i id="lb"></i></div><div id="lt">Iniciando…</div></div><script src="./props_core.js"></script><script src="./props_defs.js"></script><script type="module" src="./main.js?v=19"></script></body></html>
